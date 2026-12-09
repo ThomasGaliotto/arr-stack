@@ -284,6 +284,34 @@ services:
     volumes:
       - ${HOST_CONFIG_ROOT:-/srv/media-stack/config}/recyclarr:/config
 
+  # =============================================================================
+  # DASHBOARD
+  # Static page with links to every web UI, published on port 80. Unprivileged
+  # nginx, read-only filesystem; it talks to no other service (the status dots
+  # are checked by the visitor's browser).
+  # =============================================================================
+
+  dashboard:
+    image: docker.io/nginxinc/nginx-unprivileged:${DASHBOARD_NGINX_VERSION:-1.27-alpine}
+    container_name: dashboard
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    networks:
+      - dashboard_net
+    ports:
+      - "${HOST_BIND_IP:-0.0.0.0}:${DASHBOARD_PORT:-80}:8080"
+    volumes:
+      - ./dashboard:/usr/share/nginx/html:ro
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8080/"]
+
 # =============================================================================
 # NETWORKS (Logical Segmentation)
 # =============================================================================
@@ -303,6 +331,11 @@ networks:
   # fetches metadata.
   media_net:
     name: arr-stack-media-net
+    driver: bridge
+
+  # Dashboard only: isolated from the applications.
+  dashboard_net:
+    name: arr-stack-dashboard-net
     driver: bridge
 
 # =============================================================================

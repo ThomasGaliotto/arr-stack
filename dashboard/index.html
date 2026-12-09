@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Media Stack</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f6bed'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --text: #1b1f24;
+    --muted: #5d6673;
+    --border: #e2e5ea;
+    --accent: #4f6bed;
+    --up: #1f9d55;
+    --down: #d64545;
+    --unknown: #a0a7b1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121418;
+      --card: #1b1e24;
+      --text: #e8eaee;
+      --muted: #9aa3ae;
+      --border: #2a2f37;
+      --accent: #8199ff;
+      --up: #3ccf7a;
+      --down: #ff6b6b;
+      --unknown: #5d6673;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  h1 { font-size: 24px; margin: 0; letter-spacing: -0.01em; }
+  .host { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 28px 0 10px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  a.card {
+    display: block;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color .15s, transform .15s;
+  }
+  a.card:hover, a.card:focus-visible { border-color: var(--accent); transform: translateY(-1px); outline: none; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .name { font-weight: 600; font-size: 16px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--unknown); flex: none; }
+  .dot.up { background: var(--up); }
+  .dot.down { background: var(--down); }
+  .desc { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .port { color: var(--muted); font-size: 12px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  footer { margin-top: 36px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Media Stack</h1>
+    <span class="host" id="host"></span>
+  </header>
+  <div id="groups"></div>
+  <footer>Pastille verte : le service répond. Rouge : injoignable depuis ce navigateur.</footer>
+</main>
+<script>
+  // Links are built from the address used to open this page, so they work
+  // with the LAN IP, a local DNS name or the Tailscale address alike.
+  const groups = [
+    { title: "Regarder et demander", services: [
+      { name: "Jellyfin", desc: "Films, séries et musique", port: 8096 },
+      { name: "Seerr", desc: "Demander un film ou une série", port: 5055 },
+    ]},
+    { title: "Gestion des médias", services: [
+      { name: "Sonarr", desc: "Séries", port: 8989 },
+      { name: "Radarr", desc: "Films", port: 7878 },
+      { name: "Lidarr", desc: "Musique", port: 8686 },
+      { name: "Bazarr", desc: "Sous-titres", port: 6767 },
+      { name: "Prowlarr", desc: "Indexeurs", port: 9696 },
+    ]},
+    { title: "Téléchargement", services: [
+      { name: "qBittorrent", desc: "Torrents, via le VPN", port: 8080 },
+    ]},
+  ];
+
+  const host = location.hostname || "localhost";
+  const scheme = "http:";
+  document.getElementById("host").textContent = host;
+
+  const container = document.getElementById("groups");
+  for (const group of groups) {
+    const h2 = document.createElement("h2");
+    h2.textContent = group.title;
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    for (const s of group.services) {
+      const url = `${scheme}//${host}:${s.port}/`;
+      const a = document.createElement("a");
+      a.className = "card";
+      a.href = url;
+      a.innerHTML = `<div class="top"><span class="name"></span><span class="dot" title="Vérification…"></span></div>
+        <div class="desc"></div><div class="port"></div>`;
+      a.querySelector(".name").textContent = s.name;
+      a.querySelector(".desc").textContent = s.desc;
+      a.querySelector(".port").textContent = `:${s.port}`;
+      grid.appendChild(a);
+      check(url, a.querySelector(".dot"));
+    }
+    container.append(h2, grid);
+  }
+
+  // Reachability only: an opaque no-cors response means the service answered.
+  function check(url, dot) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    fetch(url, { mode: "no-cors", cache: "no-store", signal: controller.signal })
+      .then(() => { dot.className = "dot up"; dot.title = "En ligne"; })
+      .catch(() => { dot.className = "dot down"; dot.title = "Injoignable"; })
+      .finally(() => clearTimeout(timer));
+  }
+</script>
+</body>
+</html>
