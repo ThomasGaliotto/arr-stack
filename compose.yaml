@@ -258,7 +258,10 @@ services:
 
   # =============================================================================
   # MEDIA SERVER (Jellyfin)
-  # Read-only access to the library; hardware transcoding disabled by default.
+  # Read-only access to the library. Transcoding on the NVIDIA GPU (NVENC /
+  # NVDEC) through the NVIDIA container runtime; select "NVIDIA NVENC" in
+  # Dashboard > Playback > Transcoding. The GPU is shared with other
+  # workloads (a transcode needs a few hundred MB of VRAM).
   # =============================================================================
 
   jellyfin:
@@ -271,6 +274,15 @@ services:
       - "${HOST_BIND_IP:-0.0.0.0}:8096:8096"
     environment:
       <<: *linuxserver-env
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
     volumes:
       - ${HOST_CONFIG_ROOT:-/srv/media-stack/config}/jellyfin:/config
       - ${HOST_DATA_ROOT:-/arr-data}/media:/data/media:ro
