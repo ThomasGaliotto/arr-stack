@@ -67,11 +67,12 @@ services:
       VPN_SERVICE_PROVIDER: ${VPN_PROVIDER:-protonvpn}
       VPN_TYPE: ${VPN_TYPE:-wireguard}
       SERVER_COUNTRIES: ${VPN_COUNTRY:-Netherlands}
-      # ProtonVPN port forwarding: peers can connect to qBittorrent (without
+      # ProtonVPN port forwarding (paid plans only, P2P servers; off by default
+      # because the account is free): peers can connect to qBittorrent (without
       # it the client is "firewalled" and only reaches peers that have an
       # open port). PORT_FORWARD_ONLY keeps to the P2P servers that support it.
-      VPN_PORT_FORWARDING: ${VPN_PORT_FORWARDING:-on}
-      PORT_FORWARD_ONLY: ${VPN_PORT_FORWARDING:-on}
+      VPN_PORT_FORWARDING: ${VPN_PORT_FORWARDING:-off}
+      PORT_FORWARD_ONLY: ${VPN_PORT_FORWARDING:-off}
       # Hand the forwarded port to qBittorrent, which shares this network
       # namespace. Requires "Bypass authentication for clients on localhost"
       # in qBittorrent (Options > Web UI); otherwise the call is refused and
@@ -81,7 +82,7 @@ services:
       # made the healthcheck fail and the tunnel restart dozens of times a day.
       DNS_UPSTREAM_RESOLVER_TYPE: DoH
       # "on" with a free ProtonVPN account: only free servers are tried.
-      FREE_ONLY: ${VPN_FREE_ONLY:-off}
+      FREE_ONLY: ${VPN_FREE_ONLY:-on}
       WIREGUARD_PRIVATE_KEY_SECRETFILE: /run/secrets/wireguard_private_key
       TZ: ${HOST_TIMEZONE:-Europe/Brussels}
     secrets:
