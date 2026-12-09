@@ -50,8 +50,8 @@ jobs:
       HOST_GID: ${{ vars.HOST_GID || '1000' }}
       HOST_TIMEZONE: ${{ vars.HOST_TIMEZONE || 'Europe/Brussels' }}
       VPN_COUNTRY: ${{ vars.VPN_COUNTRY || 'Netherlands' }}
-      VPN_PORT_FORWARDING: ${{ vars.VPN_PORT_FORWARDING || 'on' }}
-      VPN_FREE_ONLY: ${{ vars.VPN_FREE_ONLY || 'off' }}
+      VPN_PORT_FORWARDING: ${{ vars.VPN_PORT_FORWARDING || 'off' }}
+      VPN_FREE_ONLY: ${{ vars.VPN_FREE_ONLY || 'on' }}
     steps:
       - uses: actions/checkout@v4
 
